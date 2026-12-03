@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>追思灵堂</title>
+<title>长明</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500;700&display=swap" rel="stylesheet">
@@ -91,14 +91,45 @@ button{cursor:pointer}
   .title{font-size:17px}
 }
 @media (prefers-reduced-motion:reduce){.toast,#veil{transition:none}}
+
+/* ---------- 一层玻璃：导航与面板是深色半透明玻璃，里面的控件全部是平的 ---------- */
+:root{--ice:#a9cbe8;--glass:rgba(16,18,22,.88);--flat:rgba(255,255,255,.08);--flat-hover:rgba(255,255,255,.14)}
+@supports ((backdrop-filter:blur(2px)) or (-webkit-backdrop-filter:blur(2px))){:root{--glass:rgba(16,18,22,.56)}}
+.glass{background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(1.25);backdrop-filter:blur(22px) saturate(1.25);border:1px solid rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 12px 36px rgba(0,0,0,.4)}
+:focus-visible{outline-color:var(--ice)}
+button{-webkit-tap-highlight-color:transparent}
+
+.tools.glass{padding:5px;gap:4px;border-radius:14px}
+.ghost,.quiet{background:var(--flat);border:0;border-radius:10px;padding:7px 12px;font-size:13px;letter-spacing:.08em;color:var(--paper)}
+.ghost:hover,.quiet:hover{background:var(--flat-hover)}
+.quiet{padding:10px 14px;font-size:14px;letter-spacing:.15em}
+
+.rites.glass{gap:4px;padding:6px;border-radius:18px}
+.rites button{position:relative;overflow:hidden;background:var(--flat);border-radius:12px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.rites button:hover{background:var(--flat-hover)}
+.rites b,.rites span{position:relative}
+.rites .fill{position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(169,203,232,.42);pointer-events:none}
+#actBow{touch-action:none}
+
+.sheet.glass{top:12px;right:12px;bottom:12px;height:auto;width:min(380px,calc(100% - 24px));border-radius:20px;border-left:1px solid rgba(255,255,255,.12)}
+.sheet h2 button{background:var(--flat);border-radius:8px;padding:4px 10px;color:var(--paper)}
+.sheet h2 button:hover{background:var(--flat-hover)}
+.sheet input[type=text],.sheet textarea{background:rgba(255,255,255,.07);border:0;border-radius:10px}
+.sheet input[type=text]:focus-visible,.sheet textarea:focus-visible{outline:2px solid var(--ice);outline-offset:0}
+.solid{background:#fff;color:#0b0c0e;border-radius:10px;padding:10px 14px}
+.solid:hover{background:#e9e9e9}
+.halls li,.msgs li{border-top-color:rgba(255,255,255,.1)}
+.halls li[aria-current="true"] .enter b,.halls .enter:hover b{color:var(--ice)}
+.halls .del{background:var(--flat);border-radius:8px;padding:4px 8px}
+#pad{background:var(--glass);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-color:rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.2)}
 </style>
 </head>
 <body>
 <canvas id="scene" tabindex="0" aria-label="三维灵堂场景"></canvas>
 
 <header class="top">
-  <h1 class="title"><span id="ttl">追思灵堂</span><small id="sub">音容宛在</small></h1>
-  <div class="tools">
+  <h1 class="title"><span id="ttl">长明</span><small id="sub">音容宛在</small></h1>
+  <div class="tools glass">
     <button class="ghost" id="btnSound" type="button" aria-pressed="true">钟声 开</button>
     <button class="ghost" id="btnHalls" type="button">名册</button>
     <button class="ghost" id="btnSetup" type="button">布置灵堂</button>
@@ -109,21 +140,21 @@ button{cursor:pointer}
 <div id="pad" aria-hidden="true"><i id="knob"></i></div>
 <p class="hint" id="hint"><span class="desk">W A S D 走动 · 按住拖动环顾 · 点击遗像可换照片</span><span class="touch">左下摇杆走动 · 滑动屏幕环顾</span></p>
 
-<nav class="rites" aria-label="祭奠">
+<nav class="rites glass" aria-label="祭奠">
   <button type="button" id="actCandle" aria-pressed="false"><b>点烛</b><span id="nCandle">未点</span></button>
   <button type="button" id="actIncense"><b>上香</b><span id="nIncense">0 次</span></button>
   <button type="button" id="actFlower"><b>献花</b><span id="nFlower">0 枝</span></button>
   <button type="button" id="actPaper"><b>烧纸</b><span id="nPaper">0 次</span></button>
   <button type="button" id="actCoin"><b>撒钱</b><span id="nCoin">0 把</span></button>
-  <button type="button" id="actBow"><b>鞠躬</b><span id="nBow">0 次</span></button>
+  <button type="button" id="actBow" title="按住鞠躬"><i class="fill" id="bowFill"></i><b>鞠躬</b><span id="nBow">0 次</span></button>
   <button type="button" id="actMsg"><b>寄语</b><span id="nMsg">0 条</span></button>
 </nav>
 
-<aside class="sheet" id="setup" aria-label="布置灵堂">
+<aside class="sheet glass" id="setup" aria-label="布置灵堂">
   <h2>布置灵堂 <button type="button" data-close>关闭</button></h2>
   <div class="row">
     <button class="solid" type="button" id="pick">上传遗像照片</button>
-    <button class="ghost" type="button" id="unpick">移除照片</button>
+    <button class="quiet" type="button" id="unpick">移除照片</button>
   </div>
   <p class="note">彩色照片会自动转为黑白。照片和文字只保存在这台设备的浏览器里，不会上传到任何地方。</p>
   <input type="file" id="file" accept="image/*" hidden>
@@ -132,10 +163,10 @@ button{cursor:pointer}
   <label for="fBanner">横批<input type="text" id="fBanner" maxlength="6" autocomplete="off"></label>
   <label for="fRight">上联（右侧）<input type="text" id="fRight" maxlength="11" autocomplete="off"></label>
   <label for="fLeft">下联（左侧）<input type="text" id="fLeft" maxlength="11" autocomplete="off"></label>
-  <button class="solid" type="button" data-close>进入灵堂</button>
+  <button class="quiet" type="button" data-close>进入灵堂</button>
 </aside>
 
-<aside class="sheet" id="msg" aria-label="寄语">
+<aside class="sheet glass" id="msg" aria-label="寄语">
   <h2>寄语 <button type="button" data-close>关闭</button></h2>
   <label for="fMsg">想对 TA 说的话<textarea id="fMsg" maxlength="500" placeholder="写在这里…"></textarea></label>
   <button class="solid" type="button" id="sendMsg">留下寄语</button>
@@ -143,7 +174,7 @@ button{cursor:pointer}
   <ul class="msgs" id="msgList"></ul>
 </aside>
 
-<aside class="sheet" id="halls" aria-label="灵堂名册">
+<aside class="sheet glass" id="halls" aria-label="灵堂名册">
   <h2>灵堂名册 <button type="button" data-close>关闭</button></h2>
   <p class="note">每位亲人一间灵堂，各自保存遗像、挽联、祭奠记录和寄语。点名字进入。</p>
   <ul class="halls" id="hallList"></ul>
@@ -286,7 +317,7 @@ function drawRibbon(c,tex,text){
 function drawTexts(){
   drawRibbon(cRibL,tRibL,'沉痛悼念');drawRibbon(cRibR,tRibR,'家人敬挽');
   drawBanner();drawVertical(cRight,tRight,info.right);drawVertical(cLeft,tLeft,info.left);drawDian();drawPlaque();drawPortrait();
-  $('ttl').textContent=info.name?info.name+' 灵堂':'追思灵堂';
+  $('ttl').textContent=info.name?info.name+' 灵堂':'长明';
   $('sub').textContent=info.dates||info.banner||'';
 }
 var fontTimer=null;
@@ -779,7 +810,16 @@ function openSheet(id){closeSheets();$(id).classList.add('on')}
 $('actCandle').onclick=toggleCandles;
 $('actIncense').onclick=offerIncense;
 $('actFlower').onclick=offerFlower;
-$('actBow').onclick=bow;
+// 鞠躬：按住蓄满（淡蓝进度）后行礼；键盘回车直接行礼
+(function(){
+  var btn=$('actBow'),fill=$('bowFill'),t0=0,raf=0,HOLD=900;
+  function tick(){var p=Math.min(1,(performance.now()-t0)/HOLD);fill.style.width=p*100+'%';if(p>=1){t0=0;bow();return}raf=requestAnimationFrame(tick)}
+  function end(){if(!t0)return;cancelAnimationFrame(raf);t0=0;if(bowT<0){fill.style.width='0';toast('按住片刻，再行鞠躬',1600)}}
+  btn.addEventListener('pointerdown',function(e){if(bowT>=0||t0)return;t0=performance.now();try{btn.setPointerCapture(e.pointerId)}catch(_){}tick()});
+  btn.addEventListener('pointerup',end);btn.addEventListener('pointercancel',end);
+  btn.addEventListener('contextmenu',function(e){e.preventDefault()});
+  btn.addEventListener('click',function(e){if(e.detail===0)bow()});
+})();
 $('actPaper').onclick=burnPaper;
 $('actCoin').onclick=throwCoins;
 $('btnHalls').onclick=function(){openSheet('halls');renderHalls()};
@@ -958,6 +998,7 @@ function frame(now){
   if(bowT>=0){
     bowT+=dt;
     var seg=2.6,k=Math.floor(bowT/seg);
+    $('bowFill').style.width=Math.max(0,1-bowT/(seg*3))*100+'%';
     if(k>=3){bowT=-1;counts.bow++;saveCounts()}
     else{
       if(k>=bowStage){bowStage=k+1;toast(BOW_WORDS[k],2000);bell()}
