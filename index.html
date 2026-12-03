@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>追思灵堂</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* 单一夜色主题：墨黑厅堂，素白文字，唯一的暖色来自烛火 */
+  --ink:#0b0c0e;
+  --panel:rgba(14,15,18,.86);
+  --paper:#ece9e2;
+  --ash:#9a9892;
+  --line:rgba(236,233,226,.18);
+  --candle:#e0ad62;
+  --font-display:"Noto Serif SC","Songti SC","SimSun",serif;
+  --font-body:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--ink);color:var(--paper);font-family:var(--font-body);font-size:15px;line-height:1.6;overflow:hidden}
+canvas#scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--candle);outline-offset:2px}
+
+.top{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:16px;pointer-events:none}
+.top>*{pointer-events:auto}
+.title{font-family:var(--font-display);font-weight:700;font-size:20px;letter-spacing:.3em;margin:0;text-shadow:0 1px 8px #000}
+.title small{display:block;font-family:var(--font-body);font-weight:400;font-size:12px;letter-spacing:.08em;color:var(--ash);margin-top:2px}
+.tools{display:flex;gap:8px}
+.ghost{background:var(--panel);border:1px solid var(--line);border-radius:2px;padding:6px 12px;font-size:13px;letter-spacing:.1em}
+.ghost:hover{border-color:var(--paper)}
+
+.rites{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:2px;max-width:calc(100% - 32px)}
+.rites button{background:var(--panel);border:0;padding:10px 18px;min-width:68px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.rites button:hover{background:rgba(40,38,34,.95)}
+.rites b{font-family:var(--font-display);font-weight:700;font-size:17px;letter-spacing:.15em;margin-right:-.15em}
+.rites span{font-size:11px;color:var(--ash);font-variant-numeric:tabular-nums}
+.rites button[aria-pressed="true"] b{color:var(--candle)}
+
+.hint{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);font-size:12px;color:var(--ash);letter-spacing:.08em;text-shadow:0 1px 6px #000;white-space:nowrap;pointer-events:none}
+.toast{position:fixed;left:50%;top:22%;transform:translateX(-50%);font-family:var(--font-display);font-size:26px;letter-spacing:.4em;margin-right:-.4em;text-shadow:0 2px 14px #000;opacity:0;transition:opacity .6s;pointer-events:none}
+.toast.on{opacity:1}
+
+#pad{position:fixed;left:20px;bottom:96px;width:104px;height:104px;border-radius:50%;border:1px solid var(--line);background:rgba(14,15,18,.45);display:none;touch-action:none}
+#pad i{position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px;border-radius:50%;background:rgba(236,233,226,.35)}
+@media (pointer:coarse){#pad{display:block}.hint .desk{display:none}}
+@media (pointer:fine){.hint .touch{display:none}}
+
+.sheet{position:fixed;top:0;right:0;height:100%;width:min(380px,100%);background:var(--panel);border-left:1px solid var(--line);backdrop-filter:blur(8px);padding:20px;display:none;flex-direction:column;gap:14px;overflow-y:auto}
+.sheet.on{display:flex}
+.sheet h2{font-family:var(--font-display);font-size:18px;letter-spacing:.25em;margin:0;display:flex;justify-content:space-between;align-items:center}
+.sheet h2 button{background:none;border:0;font-size:13px;color:var(--ash);letter-spacing:.1em;padding:4px}
+.sheet label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--ash);letter-spacing:.08em}
+.sheet input[type=text],.sheet textarea{background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:2px;padding:8px 10px;font-size:15px;color:var(--paper);width:100%}
+.sheet textarea{min-height:92px;resize:vertical;font-family:var(--font-display)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row>*{flex:1 1 120px;min-width:0}
+.solid{background:var(--paper);color:var(--ink);border:0;border-radius:2px;padding:9px 14px;font-weight:600;letter-spacing:.15em}
+.solid:hover{background:#fff}
+.note{font-size:12px;color:var(--ash);margin:0}
+.msgs{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.msgs li{border-top:1px solid var(--line);padding-top:10px;font-family:var(--font-display);white-space:pre-wrap;overflow-wrap:anywhere}
+.msgs time{display:flex;justify-content:space-between;font-family:var(--font-body);font-size:11px;color:var(--ash);margin-bottom:2px}
+.msgs time button{background:none;border:0;color:var(--ash);font-size:11px;padding:0}
+.msgs time button:hover{color:var(--paper)}
+.halls{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.halls li{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);padding:10px 0}
+.halls .enter{flex:1;min-width:0;text-align:left;background:none;border:0;padding:0;display:flex;flex-direction:column}
+.halls .enter b{font-family:var(--font-display);font-size:17px;letter-spacing:.12em;overflow-wrap:anywhere}
+.halls .enter span{font-size:12px;color:var(--ash)}
+.halls .enter:hover b{color:var(--candle)}
+.halls li[aria-current="true"] .enter b{color:var(--candle)}
+.halls .del{background:none;border:0;color:var(--ash);font-size:12px;padding:4px;white-space:nowrap}
+.halls .del:hover{color:var(--paper)}
+#veil{position:fixed;inset:0;background:var(--ink);opacity:0;pointer-events:none;transition:opacity .45s}
+#veil.on{opacity:1}
+.tools{flex-wrap:wrap;justify-content:flex-end}
+.fail{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:24px;text-align:center}
+@media (max-width:480px){
+  .rites{flex-wrap:wrap;justify-content:center;width:calc(100% - 32px)}
+  .rites button{padding:8px 4px;flex:1 0 22%}
+  .hint{bottom:150px}
+  #pad{bottom:176px}
+  .rites b{font-size:15px}
+  .title{font-size:17px}
+}
+@media (prefers-reduced-motion:reduce){.toast,#veil{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="scene" tabindex="0" aria-label="三维灵堂场景"></canvas>
+
+<header class="top">
+  <h1 class="title"><span id="ttl">追思灵堂</span><small id="sub">音容宛在</small></h1>
+  <div class="tools">
+    <button class="ghost" id="btnSound" type="button" aria-pressed="true">钟声 开</button>
+    <button class="ghost" id="btnHalls" type="button">名册</button>
+    <button class="ghost" id="btnSetup" type="button">布置灵堂</button>
+  </div>
+</header>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div id="pad" aria-hidden="true"><i id="knob"></i></div>
+<p class="hint" id="hint"><span class="desk">W A S D 走动 · 按住拖动环顾 · 点击遗像可换照片</span><span class="touch">左下摇杆走动 · 滑动屏幕环顾</span></p>
+
+<nav class="rites" aria-label="祭奠">
+  <button type="button" id="actCandle" aria-pressed="false"><b>点烛</b><span id="nCandle">未点</span></button>
+  <button type="button" id="actIncense"><b>上香</b><span id="nIncense">0 次</span></button>
+  <button type="button" id="actFlower"><b>献花</b><span id="nFlower">0 枝</span></button>
+  <button type="button" id="actPaper"><b>烧纸</b><span id="nPaper">0 次</span></button>
+  <button type="button" id="actCoin"><b>撒钱</b><span id="nCoin">0 把</span></button>
+  <button type="button" id="actBow"><b>鞠躬</b><span id="nBow">0 次</span></button>
+  <button type="button" id="actMsg"><b>寄语</b><span id="nMsg">0 条</span></button>
+</nav>
+
+<aside class="sheet" id="setup" aria-label="布置灵堂">
+  <h2>布置灵堂 <button type="button" data-close>关闭</button></h2>
+  <div class="row">
+    <button class="solid" type="button" id="pick">上传遗像照片</button>
+    <button class="ghost" type="button" id="unpick">移除照片</button>
+  </div>
+  <p class="note">彩色照片会自动转为黑白。照片和文字只保存在这台设备的浏览器里，不会上传到任何地方。</p>
+  <input type="file" id="file" accept="image/*" hidden>
+  <label for="fName">姓名<input type="text" id="fName" maxlength="12" placeholder="例如 王秀兰" autocomplete="off"></label>
+  <label for="fDates">生卒年<input type="text" id="fDates" maxlength="24" placeholder="例如 1941 — 2026" autocomplete="off"></label>
+  <label for="fBanner">横批<input type="text" id="fBanner" maxlength="6" autocomplete="off"></label>
+  <label for="fRight">上联（右侧）<input type="text" id="fRight" maxlength="11" autocomplete="off"></label>
+  <label for="fLeft">下联（左侧）<input type="text" id="fLeft" maxlength="11" autocomplete="off"></label>
+  <button class="solid" type="button" data-close>进入灵堂</button>
+</aside>
+
+<aside class="sheet" id="msg" aria-label="寄语">
+  <h2>寄语 <button type="button" data-close>关闭</button></h2>
+  <label for="fMsg">想对 TA 说的话<textarea id="fMsg" maxlength="500" placeholder="写在这里…"></textarea></label>
+  <button class="solid" type="button" id="sendMsg">留下寄语</button>
+  <p class="note">寄语只保存在这台设备的浏览器里。</p>
+  <ul class="msgs" id="msgList"></ul>
+</aside>
+
+<aside class="sheet" id="halls" aria-label="灵堂名册">
+  <h2>灵堂名册 <button type="button" data-close>关闭</button></h2>
+  <p class="note">每位亲人一间灵堂，各自保存遗像、挽联、祭奠记录和寄语。点名字进入。</p>
+  <ul class="halls" id="hallList"></ul>
+  <button class="solid" type="button" id="newHall">新设一间灵堂</button>
+</aside>
+<div id="veil"></div>
+<div class="fail" id="fail"><p>这台设备的浏览器无法显示三维画面。请换用较新的 Chrome、Edge 或 Safari 再打开。</p></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id)};
+var reduced=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- 本机存储 ---------- */
+var store={
+  get:function(k,d){try{var v=localStorage.getItem('lt_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},
+  set:function(k,v){try{localStorage.setItem('lt_'+k,JSON.stringify(v));return true}catch(e){return false}},
+  del:function(k){try{localStorage.removeItem('lt_'+k)}catch(e){}}
+};
+function blankInfo(){return {name:'',dates:'',banner:'音容宛在',right:'一生俭朴留典范',left:'半世勤劳传嘉风'}}
+function blankCounts(){return {incense:0,flower:0,bow:0,paper:0,coin:0}}
+function newId(){return 'h'+Date.now().toString(36)+Math.floor(Math.random()*1296).toString(36)}
+var halls=store.get('halls',null),firstVisit=false;
+if(!Array.isArray(halls)||!halls.length){
+  // 旧版只有一间灵堂：迁移过来
+  var oi=store.get('info',null),oc=store.get('counts',null),op=store.get('photo',null),om=store.get('msgs',null),hid=newId();
+  halls=[{id:hid,info:Object.assign(blankInfo(),oi||{}),counts:Object.assign(blankCounts(),oc||{})}];
+  if(op)store.set('photo_'+hid,op);if(om)store.set('msgs_'+hid,om);
+  firstVisit=!oi&&!op;
+  if(store.set('halls',halls)){store.del('info');store.del('counts');store.del('photo');store.del('msgs')}
+}
+halls.forEach(function(h){h.info=Object.assign(blankInfo(),h.info||{});h.counts=Object.assign(blankCounts(),h.counts||{})});
+var curId=store.get('cur',null),hall=halls.filter(function(h){return h.id===curId})[0]||halls[0];
+var info=hall.info,counts=hall.counts,messages=store.get('msgs_'+hall.id,[]),photoData=store.get('photo_'+hall.id,null);
+function saveHalls(){return store.set('halls',halls)}
+var soundOn=store.get('sound',true);
+
+if(!window.THREE){$('fail').style.display='flex';return}
+var renderer;
+try{renderer=new THREE.WebGLRenderer({canvas:$('scene'),antialias:true})}catch(e){$('fail').style.display='flex';return}
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+renderer.outputEncoding=THREE.sRGBEncoding;
+renderer.setClearColor(0x08090b);
+
+var scene=new THREE.Scene();
+scene.fog=new THREE.Fog(0x08090b,14,34);
+var camera=new THREE.PerspectiveCamera(60,1,0.1,60);
+camera.rotation.order='YXZ';
+var pos=new THREE.Vector3(0,1.65,0.6),yaw=0,pitch=0.06;
+
+/* ---------- 画布贴图 ---------- */
+var FONT='"Noto Serif SC","Songti SC","SimSun",serif';
+function mkCanvas(w,h){var c=document.createElement('canvas');c.width=w;c.height=h;return c}
+function mkTex(c){var t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t}
+
+var cPortrait=mkCanvas(600,800),tPortrait=mkTex(cPortrait);
+var cBanner=mkCanvas(1024,150),tBanner=mkTex(cBanner);
+var cRight=mkCanvas(160,960),tRight=mkTex(cRight);
+var cLeft=mkCanvas(160,960),tLeft=mkTex(cLeft);
+var cDian=mkCanvas(512,512),tDian=mkTex(cDian);
+var cRibL=mkCanvas(96,840),tRibL=mkTex(cRibL),cRibR=mkCanvas(96,840),tRibR=mkTex(cRibR);
+var photoImg=null;
+
+function drawPortrait(){
+  var c=cPortrait,x=c.getContext('2d');
+  if(photoImg){x.drawImage(photoImg,0,0,c.width,c.height)}
+  else{
+    var g=x.createLinearGradient(0,0,0,c.height);g.addColorStop(0,'#8d8d8d');g.addColorStop(1,'#5a5a5a');
+    x.fillStyle=g;x.fillRect(0,0,c.width,c.height);
+    x.fillStyle='#3c3c3c';
+    x.beginPath();x.arc(300,300,120,0,Math.PI*2);x.fill();
+    x.beginPath();x.ellipse(300,720,250,270,0,0,Math.PI*2);x.fill();
+    x.fillStyle='#e8e8e8';x.textAlign='center';x.font='500 34px '+FONT;
+    x.fillText('点击此处上传照片',300,640);
+  }
+  var v=x.createRadialGradient(300,380,200,300,400,560);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.35)');
+  x.fillStyle=v;x.fillRect(0,0,c.width,c.height);
+  tPortrait.needsUpdate=true;
+}
+function drawVertical(c,tex,text){
+  var x=c.getContext('2d'),chars=Array.from(text||'');
+  x.fillStyle='#f0eee8';x.fillRect(0,0,c.width,c.height);
+  x.strokeStyle='#111';x.lineWidth=3;x.strokeRect(8,8,c.width-16,c.height-16);
+  if(chars.length){
+    var cell=Math.min((c.height-70)/chars.length,125),size=Math.min(cell*0.86,108);
+    var top=(c.height-cell*chars.length)/2;
+    x.fillStyle='#0a0a0a';x.textAlign='center';x.textBaseline='middle';x.font='700 '+size+'px '+FONT;
+    chars.forEach(function(ch,i){x.fillText(ch,c.width/2,top+cell*(i+0.5))});
+  }
+  tex.needsUpdate=true;
+}
+function drawBanner(){
+  var c=cBanner,x=c.getContext('2d'),chars=Array.from(info.banner||'');
+  x.fillStyle='#0a0a0a';x.fillRect(0,0,c.width,c.height);
+  x.strokeStyle='#e8e6e0';x.lineWidth=3;x.strokeRect(10,10,c.width-20,c.height-20);
+  if(chars.length){
+    var cell=Math.min((c.width-120)/chars.length,210),left=(c.width-cell*chars.length)/2;
+    x.fillStyle='#f0eee8';x.textAlign='center';x.textBaseline='middle';x.font='700 96px '+FONT;
+    chars.forEach(function(ch,i){x.fillText(ch,left+cell*(i+0.5),c.height/2+4)});
+  }
+  tBanner.needsUpdate=true;
+}
+function drawDian(){
+  var c=cDian,x=c.getContext('2d');
+  x.clearRect(0,0,512,512);
+  x.fillStyle='#f0eee8';x.beginPath();x.arc(256,256,250,0,Math.PI*2);x.fill();
+  x.strokeStyle='#0a0a0a';x.lineWidth=14;x.beginPath();x.arc(256,256,226,0,Math.PI*2);x.stroke();
+  x.fillStyle='#0a0a0a';x.textAlign='center';x.textBaseline='middle';x.font='700 300px '+FONT;
+  x.fillText('奠',256,272);
+  tDian.needsUpdate=true;
+}
+function drawPlaque(){
+  if(typeof cTablet==='undefined')return;
+  var c=cTablet,x=c.getContext('2d'),chars=Array.from(info.name?info.name+'之灵位':'永远怀念');
+  x.clearRect(0,0,c.width,c.height);
+  x.strokeStyle='#c9a85a';x.lineWidth=3;x.strokeRect(14,14,c.width-28,c.height-28);
+  var cell=Math.min((c.height-70)/chars.length,118),size=Math.min(cell*0.9,104),top=(c.height-cell*chars.length)/2;
+  x.fillStyle='#e6cf8c';x.textAlign='center';x.textBaseline='middle';x.font='700 '+size+'px '+FONT;
+  chars.forEach(function(ch,i){x.fillText(ch,c.width/2,top+cell*(i+0.5))});
+  tTablet.needsUpdate=true;
+  c=cFront;x=c.getContext('2d');
+  x.fillStyle='#0a0a0a';x.fillRect(0,0,c.width,c.height);
+  x.strokeStyle='#d8d5cd';x.lineWidth=3;x.strokeRect(16,16,c.width-32,c.height-32);
+  var cy=info.dates?160:200;
+  x.fillStyle='#f0eee8';x.beginPath();x.arc(256,cy,104,0,Math.PI*2);x.fill();
+  x.fillStyle='#0a0a0a';x.textAlign='center';x.textBaseline='middle';x.font='700 140px '+FONT;x.fillText('奠',256,cy+8);
+  if(info.dates){x.fillStyle='#f0eee8';var ds=Math.min(46,760/Math.max(Array.from(info.dates).length,1));x.font='500 '+ds+'px '+FONT;x.fillText(info.dates,256,326)}
+  tFront.needsUpdate=true;
+}
+function drawRibbon(c,tex,text){
+  var x=c.getContext('2d'),chars=Array.from(text);
+  x.fillStyle='#f3f1eb';x.fillRect(0,0,c.width,c.height);
+  x.fillStyle='#0a0a0a';x.textAlign='center';x.textBaseline='middle';x.font='700 68px '+FONT;
+  chars.forEach(function(ch,i){x.fillText(ch,c.width/2,90+i*92)});
+  x.beginPath();x.moveTo(0,c.height);x.lineTo(c.width/2,c.height-44);x.lineTo(c.width,c.height);x.closePath();x.fillStyle='#000';x.fill();
+  tex.needsUpdate=true;
+}
+function drawTexts(){
+  drawRibbon(cRibL,tRibL,'沉痛悼念');drawRibbon(cRibR,tRibR,'家人敬挽');
+  drawBanner();drawVertical(cRight,tRight,info.right);drawVertical(cLeft,tLeft,info.left);drawDian();drawPlaque();drawPortrait();
+  $('ttl').textContent=info.name?info.name+' 灵堂':'追思灵堂';
+  $('sub').textContent=info.dates||info.banner||'';
+}
+var fontTimer=null;
+function refreshTexts(){
+  drawTexts();
+  var all='奠点击此处上传照片永远怀念之灵位沉痛悼念家人敬挽'+info.name+info.dates+info.banner+info.left+info.right;
+  if(document.fonts&&document.fonts.load){
+    Promise.all([document.fonts.load('700 64px "Noto Serif SC"',all),document.fonts.load('500 64px "Noto Serif SC"',all)]).then(drawTexts,function(){});
+  }
+}
+function loadPhoto(){
+  if(!photoData){photoImg=null;drawPortrait();return}
+  var im=new Image();
+  im.onload=function(){photoImg=im;drawPortrait()};
+  im.onerror=function(){photoImg=null;drawPortrait()};
+  im.src=photoData;
+}
+
+/* ---------- 材质与建模工具 ---------- */
+function std(color,rough,metal,extra){return new THREE.MeshStandardMaterial(Object.assign({color:color,roughness:rough==null?0.85:rough,metalness:metal||0},extra||{}))}
+var DS={side:THREE.DoubleSide};
+var grain=(function(){
+  var c=mkCanvas(256,256),x=c.getContext('2d');x.fillStyle='#e2e2e2';x.fillRect(0,0,256,256);
+  for(var k=0;k<420;k++){x.fillStyle='rgba('+(rnd(k+3)>0.3?'0,0,0':'255,255,255')+','+(0.05+rnd(k)*0.22)+')';x.fillRect(rnd(k+1)*256,0,0.6+rnd(k+2)*2.2,256)}
+  for(var q=0;q<5;q++){x.strokeStyle='rgba(0,0,0,.18)';x.beginPath();x.ellipse(rnd(q+70)*256,rnd(q+80)*256,3+rnd(q)*4,14+rnd(q+9)*20,0,0,Math.PI*2);x.stroke()}
+  var t=mkTex(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t;
+})();
+var M={
+  wall:std(0x191a1f,0.95),
+  white:std(0xece9e2,0.92,0,DS),
+  black:std(0x0b0b0c,0.75,0,DS),
+  lacquer:std(0x0a0a0b,0.28,0.1),
+  wood:std(0x3a2718,0.5,0,{map:grain}),
+  darkwood:std(0x271b12,0.6,0,{map:grain}),
+  paper:std(0xd9b34a,0.9),
+  iron:std(0x1d1d20,0.55,0.6,DS),
+  bronze:std(0x7a6540,0.38,0.75,DS),
+  silver:std(0x9a968a,0.35,0.8),
+  porcelain:std(0xf1efe9,0.22,0,DS),
+  green:std(0x24402a,0.85),
+  leaf:std(0x2f5233,0.8),
+  petalW:std(0xf6f4ee,0.75),
+  petalY:std(0xdcb646,0.75),
+  wax:std(0xf4f0e6,0.45,0,{emissive:0x3a2e18,emissiveIntensity:0.5}),
+  stick:std(0x7a4a2a,0.9),
+  ember:new THREE.MeshBasicMaterial({color:0xff7a3a}),
+  orange:std(0xd18a2c,0.65),
+  apple:std(0xa5382f,0.5),
+  basket:std(0x6e5533,0.9,0,DS)
+};
+function add(m,x,y,z,parent){m.position.set(x||0,y||0,z||0);(parent||scene).add(m);return m}
+function box(w,h,d,mat,x,y,z,parent){return add(new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat),x,y,z,parent)}
+function plane(w,h,mat,x,y,z,ry,parent){var m=add(new THREE.Mesh(new THREE.PlaneGeometry(w,h),mat),x,y,z,parent);if(ry)m.rotation.y=ry;return m}
+function cyl(rt,rb,h,mat,x,y,z,parent,seg){return add(new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg||16),mat),x,y,z,parent)}
+function lathe(pts,mat,seg){return new THREE.Mesh(new THREE.LatheGeometry(pts.map(function(p){return new THREE.Vector2(p[0],p[1])}),seg||32),mat)}
+function merge(geos){
+  var n=0,list=geos.map(function(g){var q=g.index?g.toNonIndexed():g;n+=q.attributes.position.count;return q});
+  var P=new Float32Array(n*3),N=new Float32Array(n*3),o=0;
+  list.forEach(function(q){P.set(q.attributes.position.array,o);N.set(q.attributes.normal.array,o);o+=q.attributes.position.count*3});
+  var out=new THREE.BufferGeometry();out.setAttribute('position',new THREE.BufferAttribute(P,3));out.setAttribute('normal',new THREE.BufferAttribute(N,3));return out;
+}
+function pleated(w,h,mat,amp,freq){
+  var g=new THREE.PlaneGeometry(w,h,Math.max(8,Math.round(w*16)),1),p=g.attributes.position;
+  for(var i=0;i<p.count;i++){var x=p.getX(i);p.setZ(i,Math.sin(x*freq)*amp+Math.sin(x*freq*2.3+1)*amp*0.35)}
+  g.computeVertexNormals();return new THREE.Mesh(g,mat);
+}
+function rnd(i){var v=Math.sin(i*127.1+311.7)*43758.5453;return v-Math.floor(v)}
+
+// 菊花：三层花瓣合并成一个几何体（朝 +Y 开）
+var mumUp=(function(){
+  var base=new THREE.SphereGeometry(1,5,3),parts=[],m=new THREE.Matrix4(),t=new THREE.Matrix4();
+  [{n:15,tilt:0.22,len:0.078,r:0.02,w:0.017},{n:12,tilt:0.7,len:0.064,r:0.013,w:0.015},{n:8,tilt:1.15,len:0.046,r:0.006,w:0.012}].forEach(function(R,ri){
+    for(var i=0;i<R.n;i++){
+      var g=base.clone();
+      m.makeRotationY(i/R.n*Math.PI*2+ri*0.3);
+      m.multiply(t.makeRotationX(-R.tilt));
+      m.multiply(t.makeTranslation(0,0,R.r+R.len/2));
+      m.multiply(t.makeScale(R.w,0.007,R.len/2));
+      g.applyMatrix4(m);parts.push(g);
+    }
+  });
+  var c=new THREE.SphereGeometry(1,8,5);c.applyMatrix4(m.makeTranslation(0,0.014,0).multiply(t.makeScale(0.026,0.02,0.026)));parts.push(c);
+  var out=merge(parts);out.computeVertexNormals();return out;
+})();
+var mumFront=mumUp.clone();mumFront.rotateX(Math.PI/2);
+var leafGeo=new THREE.SphereGeometry(1,6,4);leafGeo.scale(0.035,0.006,0.075);
+var UP=new THREE.Vector3(0,1,0);
+
+/* ---------- 厅堂 ---------- */
+var W=16,D=22,H=7,BACK=-10,shell=[];
+(function(){
+  // 石板地
+  var c=mkCanvas(512,512),x=c.getContext('2d');
+  for(var i=0;i<2;i++)for(var j=0;j<2;j++){var v=40+Math.floor(rnd(i*2+j+1)*8);x.fillStyle='rgb('+v+','+(v+1)+','+(v+5)+')';x.fillRect(i*256,j*256,256,256)}
+  for(var k=0;k<5000;k++){x.fillStyle='rgba('+(rnd(k)>0.5?'255,255,255':'0,0,0')+','+(rnd(k+7)*0.05)+')';x.fillRect(rnd(k+1)*512,rnd(k+2)*512,2,2)}
+  x.strokeStyle='#131316';x.lineWidth=4;x.strokeRect(0,0,256,256);x.strokeRect(256,0,256,256);x.strokeRect(0,256,256,256);x.strokeRect(256,256,256,256);
+  var t=mkTex(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(W/2,D/2);
+  var f=new THREE.Mesh(new THREE.PlaneGeometry(W,D),std(0xffffff,0.38,0.12,{map:t}));f.rotation.x=-Math.PI/2;f.position.z=1;scene.add(f);shell.push(f);
+})();
+var ceil=new THREE.Mesh(new THREE.PlaneGeometry(W,D),M.wall);ceil.rotation.x=Math.PI/2;ceil.position.set(0,H,1);scene.add(ceil);shell.push(ceil);
+shell.push(plane(D,H,M.wall,-W/2,H/2,1,Math.PI/2),plane(D,H,M.wall,W/2,H/2,1,-Math.PI/2),plane(W,H,M.wall,0,H/2,12,Math.PI));
+// 中道地毯（带滚边）
+(function(){
+  var r=new THREE.Mesh(new THREE.PlaneGeometry(3,15),std(0x26272c,0.98));r.rotation.x=-Math.PI/2;r.position.set(0,0.006,2.4);scene.add(r);shell.push(r);
+  [-1,1].forEach(function(s){var e=new THREE.Mesh(new THREE.PlaneGeometry(0.08,15),std(0xbdb9ae,0.95));e.rotation.x=-Math.PI/2;e.position.set(s*1.4,0.008,2.4);scene.add(e);shell.push(e)});
+})();
+// 墙裙、立柱、横梁
+[-1,1].forEach(function(s){
+  box(0.08,1.15,D,M.darkwood,s*(W/2-0.04),0.575,1);
+  box(0.12,0.07,D,M.wood,s*(W/2-0.06),1.18,1);
+  for(var i=0;i<4;i++){
+    var z=-7+i*5,x=s*(W/2-0.42);
+    cyl(0.26,0.26,H,M.darkwood,x,H/2,z,null,20);
+    box(0.72,0.3,0.72,M.wood,x,0.15,z);cyl(0.32,0.34,0.14,M.wood,x,0.37,z,null,20);
+    box(0.7,0.24,0.7,M.wood,x,H-0.12,z);cyl(0.34,0.3,0.14,M.wood,x,H-0.31,z,null,20);
+    // 柱上黑纱与白花
+    cyl(0.275,0.275,0.5,M.black,x,3.4,z,null,20);
+    var f=add(new THREE.Mesh(mumFront,M.petalW),x-s*0.3,3.4,z);f.rotation.y=-s*Math.PI/2;f.scale.setScalar(2.2);
+  }
+});
+for(var bi=0;bi<4;bi++)box(W,0.32,0.36,M.darkwood,0,H-0.16,-7+bi*5);
+
+// 后墙白幔（真实褶皱）
+add(pleated(W,H,M.white,0.07,7),0,H/2,BACK+0.1);
+// 黑色垂幔
+[-4.25,4.25,-7.5,7.5].forEach(function(x){add(pleated(0.95,H,M.black,0.05,14),x,H/2,BACK+0.24)});
+// 扇形幔头与白花结
+(function(){
+  var sh=new THREE.Shape(),n=8,w=W/n;
+  sh.moveTo(-W/2,0);sh.lineTo(W/2,0);sh.lineTo(W/2,-0.55);
+  for(var k=n-1;k>=0;k--){var x0=-W/2+k*w;sh.quadraticCurveTo(x0+w/2,-1.5,x0,-0.55)}
+  sh.closePath();
+  add(new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:0.06,bevelEnabled:false,curveSegments:16}),M.black),0,H,BACK+0.32);
+  for(var j=1;j<n;j++){var f=add(new THREE.Mesh(mumFront,M.petalW),-W/2+j*w,H-0.58,BACK+0.44);f.scale.setScalar(2.6)}
+})();
+// 侧墙素幛
+[-1,1].forEach(function(s){for(var i=0;i<3;i++){var p=add(pleated(1.3,4.4,M.white,0.03,10),s*(W/2-0.14),3.7,-4.5+i*5);p.rotation.y=-s*Math.PI/2;box(0.05,0.05,1.5,M.wood,s*(W/2-0.14),5.93,-4.5+i*5)}});
+
+// 横批、奠字、挽联（带卷轴）
+box(5.36,0.9,0.05,M.lacquer,0,5.72,BACK+0.3);
+plane(5.2,0.76,new THREE.MeshBasicMaterial({map:tBanner}),0,5.72,BACK+0.33,0);
+plane(0.8,0.8,new THREE.MeshBasicMaterial({map:tDian,transparent:true}),0,4.84,BACK+0.3,0);
+[[2.7,tRight],[-2.7,tLeft]].forEach(function(q){
+  plane(0.62,3.72,new THREE.MeshBasicMaterial({map:q[1]}),q[0],3.1,BACK+0.3,0);
+  [4.99,1.21].forEach(function(y){var r=cyl(0.035,0.035,0.78,M.lacquer,q[0],y,BACK+0.3,null,10);r.rotation.z=Math.PI/2});
+});
+
+// 供桌：桌面、褶裙、黑色桌围
+var TOP=1.1,CL=TOP+0.05;
+box(5.3,0.08,1.6,M.wood,0,TOP-0.04,-8.6);
+box(5.36,0.02,1.66,M.white,0,TOP+0.035,-8.6);
+box(1.34,0.012,1.68,M.black,0,TOP+0.046,-8.6);
+add(pleated(5.36,TOP,M.white,0.035,16),0,TOP/2,-7.76);
+[-1,1].forEach(function(s){var p=add(pleated(1.66,TOP,M.white,0.035,16),s*2.69,TOP/2,-8.6);p.rotation.y=s*Math.PI/2});
+var cFront=mkCanvas(512,400),tFront=mkTex(cFront);
+plane(1.34,1.04,new THREE.MeshBasicMaterial({map:tFront}),0,TOP-0.5,-7.7,0);
+// 遗像台（两层）
+box(2.9,0.36,0.62,M.white,0,CL+0.18,-9.22);
+box(2.1,0.36,0.5,M.lacquer,0,CL+0.54,-9.26);
+// 献花台
+box(6.4,0.14,1.4,M.white,0,0.07,-6.9);box(6.46,0.03,1.46,M.black,0,0.015,-6.9);
+
+// 遗像：斜切相框、银边、黑纱
+var portrait=new THREE.Group();portrait.position.set(0,2.97,-9.2);portrait.rotation.x=-0.06;portrait.scale.setScalar(1.2);scene.add(portrait);
+function frameGeo(ow,oh,iw,ih,depth,bevel){
+  var s=new THREE.Shape();s.moveTo(-ow/2,-oh/2);s.lineTo(ow/2,-oh/2);s.lineTo(ow/2,oh/2);s.lineTo(-ow/2,oh/2);s.closePath();
+  var h=new THREE.Path();h.moveTo(-iw/2,-ih/2);h.lineTo(-iw/2,ih/2);h.lineTo(iw/2,ih/2);h.lineTo(iw/2,-ih/2);h.closePath();s.holes.push(h);
+  return new THREE.ExtrudeGeometry(s,{depth:depth,bevelEnabled:!!bevel,bevelThickness:bevel,bevelSize:bevel,bevelSegments:3});
+}
+box(1.46,1.9,0.03,M.lacquer,0,0,-0.02,portrait);
+add(new THREE.Mesh(frameGeo(1.48,1.92,1.34,1.76,0.04,0.03),M.lacquer),0,0,0,portrait);
+add(new THREE.Mesh(frameGeo(1.33,1.75,1.26,1.68,0.03,0.006),M.silver),0,0,0,portrait);
+var photoMesh=plane(1.26,1.68,new THREE.MeshBasicMaterial({map:tPortrait,color:0xe8e8e8}),0,0,0.012,0,portrait);
+photoMesh.userData.act='photo';
+(function(){
+  [-1,1].forEach(function(s){
+    var cv3=new THREE.CatmullRomCurve3([new THREE.Vector3(0,1.04,0.12),new THREE.Vector3(s*0.4,0.9,0.13),new THREE.Vector3(s*0.74,0.98,0.11),new THREE.Vector3(s*0.8,0.6,0.1),new THREE.Vector3(s*0.77,0.12,0.1)]);
+    var t=add(new THREE.Mesh(new THREE.TubeGeometry(cv3,32,0.055,8),M.black),0,0,0,portrait);t.scale.z=0.6;
+    var tail=add(new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.085,0.3,8),M.black),s*0.77,-0.02,0.06,portrait);tail.scale.z=0.4;
+  });
+  var k=add(new THREE.Mesh(mumFront,M.black),0,1.04,0.1,portrait);k.scale.setScalar(2.6);
+  [-1,1].forEach(function(s){var r=box(0.09,0.42,0.012,M.black,s*0.07,0.8,0.1,portrait);r.rotation.z=s*0.2});
+})();
+
+// 灵位牌
+var cTablet=mkCanvas(220,560),tTablet=mkTex(cTablet);
+(function(){
+  var g=new THREE.Group();g.position.set(0,CL,-8.62);scene.add(g);
+  box(0.46,0.05,0.22,M.wood,0,0.025,0,g);box(0.38,0.05,0.17,M.wood,0,0.075,0,g);
+  var s=new THREE.Shape();s.moveTo(-0.15,0);s.lineTo(0.15,0);s.lineTo(0.15,0.54);s.quadraticCurveTo(0.15,0.68,0,0.68);s.quadraticCurveTo(-0.15,0.68,-0.15,0.54);s.closePath();
+  var tm=std(0x24100a,0.4);
+  add(new THREE.Mesh(new THREE.ExtrudeGeometry(s,{depth:0.03,bevelEnabled:true,bevelThickness:0.01,bevelSize:0.01,bevelSegments:2}),tm),0,0.1,-0.015,g);
+  plane(0.22,0.56,new THREE.MeshBasicMaterial({map:tTablet,transparent:true}),0,0.4,0.03,0,g);
+})();
+
+// 香炉（三足鼎）
+var burner=new THREE.Group();burner.position.set(0,CL,-8.1);scene.add(burner);
+(function(){
+  burner.add(lathe([[0,0.07],[0.1,0.07],[0.17,0.1],[0.22,0.16],[0.24,0.23],[0.225,0.29],[0.19,0.325],[0.185,0.34],[0.25,0.37],[0.262,0.385],[0.25,0.395],[0.21,0.39],[0.2,0.36]],M.bronze,36));
+  cyl(0.2,0.2,0.01,std(0x8f8c85,1),0,0.36,0,burner,24);
+  for(var i=0;i<3;i++){var a=i/3*Math.PI*2+0.5;var l=cyl(0.035,0.018,0.1,M.bronze,Math.cos(a)*0.14,0.05,Math.sin(a)*0.14,burner,10)}
+  [-1,1].forEach(function(s){var h=add(new THREE.Mesh(new THREE.TorusGeometry(0.055,0.013,8,16,Math.PI),M.bronze),s*0.245,0.4,0,burner)});
+  var band=add(new THREE.Mesh(new THREE.TorusGeometry(0.242,0.008,6,36),M.bronze),0,0.23,0,burner);band.rotation.x=Math.PI/2;
+  burner.traverse(function(o){o.userData.act='incense'});
+})();
+var BURN_Y=CL+0.365;
+
+// 烛台与蜡烛
+var candles=[];
+function soft(inner,outer){var c=mkCanvas(64,64),x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,inner);g.addColorStop(1,outer);x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)}
+var flameTex=soft('rgba(255,214,150,.9)','rgba(255,140,40,0)');
+[-1,1].forEach(function(s){
+  var g=new THREE.Group();g.position.set(s*1.3,CL,-8.2);scene.add(g);
+  g.add(lathe([[0,0],[0.13,0],[0.13,0.015],[0.06,0.04],[0.028,0.08],[0.02,0.2],[0.038,0.23],[0.02,0.26],[0.02,0.3],[0.095,0.325],[0.1,0.34],[0.09,0.345],[0,0.335]],M.bronze,28));
+  cyl(0.04,0.043,0.5,M.wax,0,0.59,0,g,18);
+  [[0.035,0.78,0.01],[-0.02,0.74,0.034],[0.01,0.7,-0.037]].forEach(function(d){var q=add(new THREE.Mesh(new THREE.SphereGeometry(0.012,8,6),M.wax),d[0],d[1],d[2],g);q.scale.y=2.4});
+  cyl(0.003,0.003,0.03,M.lacquer,0,0.855,0,g,5);
+  var fm=lathe([[0,0],[0.016,0.012],[0.024,0.038],[0.017,0.072],[0.006,0.1],[0,0.115]],new THREE.MeshBasicMaterial({color:0xffe2a8}),12);fm.position.y=0.862;fm.visible=false;g.add(fm);
+  var fl=new THREE.Sprite(new THREE.SpriteMaterial({map:flameTex,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));
+  fl.position.y=0.92;fl.scale.set(0.3,0.38,1);fl.visible=false;g.add(fl);
+  var lt=new THREE.PointLight(0xffb060,0,11,1.6);lt.position.y=0.95;g.add(lt);
+  g.traverse(function(o){o.userData.act='candle'});
+  candles.push({flame:fl,core:fm,light:lt,seed:s*3.1});
+});
+
+// 供果（高脚盘）、茶盏、饭碗
+[-1,1].forEach(function(s){
+  var g=new THREE.Group();g.position.set(s*2.05,CL,-8.3);scene.add(g);
+  g.add(lathe([[0,0],[0.1,0],[0.08,0.02],[0.04,0.05],[0.04,0.09],[0.2,0.13],[0.215,0.142],[0.2,0.142],[0,0.125]],M.porcelain,28));
+  var geo=new THREE.SphereGeometry(0.075,16,12),mat=s<0?M.orange:M.apple;
+  [[0.085,0.2,0.085],[-0.085,0.2,0.085],[0.085,0.2,-0.085],[-0.085,0.2,-0.085],[0,0.315,0]].forEach(function(q){
+    var f=add(new THREE.Mesh(geo,mat),q[0],q[1],q[2],g);f.scale.y=0.9;
+    cyl(0.004,0.004,0.03,M.darkwood,q[0],q[1]+0.072,q[2],g,5);
+  });
+});
+[-0.72,-0.58,-0.44].forEach(function(x){
+  var c=lathe([[0,0],[0.026,0],[0.03,0.008],[0.045,0.05],[0.05,0.062],[0.045,0.062],[0.04,0.014],[0,0.012]],M.porcelain,18);add(c,x,CL,-8.02);
+  cyl(0.04,0.04,0.002,std(0x5a3a1c,0.2),x,CL+0.05,-8.02,null,14);
+});
+(function(){
+  var b=lathe([[0,0],[0.045,0],[0.05,0.012],[0.1,0.085],[0.105,0.1],[0.098,0.1],[0.092,0.085],[0,0.02]],M.porcelain,24);add(b,0.6,CL,-8.02);
+  var r=add(new THREE.Mesh(new THREE.SphereGeometry(0.094,18,10,0,Math.PI*2,0,Math.PI/2),std(0xfbfaf6,0.95)),0.6,CL+0.085,-8.02);r.scale.y=0.55;
+})();
+
+// 花篮（花架上）
+[-1,1].forEach(function(s){
+  var g=new THREE.Group();g.position.set(s*3.55,0,-8.4);scene.add(g);
+  g.add(lathe([[0,0],[0.2,0],[0.2,0.03],[0.05,0.07],[0.035,0.4],[0.06,0.44],[0.035,0.48],[0.035,0.82],[0.17,0.86],[0.18,0.9],[0,0.9]],M.wood,20));
+  var bk=lathe([[0,0],[0.15,0],[0.19,0.1],[0.25,0.3],[0.27,0.33],[0.25,0.34],[0.23,0.3],[0,0.28]],M.basket,22);bk.position.y=0.9;g.add(bk);
+  var hd=add(new THREE.Mesh(new THREE.TorusGeometry(0.25,0.012,6,24,Math.PI),M.basket),0,1.23,0,g);hd.scale.y=2.1;
+  var dir=new THREE.Vector3();
+  for(var i=0;i<22;i++){
+    var th=rnd(i+s*50+60)*Math.PI*2,ph=Math.acos(1-rnd(i+s*50+90)*0.85);
+    dir.set(Math.sin(ph)*Math.cos(th),Math.cos(ph),Math.sin(ph)*Math.sin(th));
+    var f=new THREE.Mesh(mumUp,i%4===0?M.petalY:M.petalW);f.position.copy(dir).multiplyScalar(0.3).add(new THREE.Vector3(0,1.28,0));
+    f.quaternion.setFromUnitVectors(UP,dir);f.scale.setScalar(1.25+rnd(i)*0.4);g.add(f);
+    var lf=new THREE.Mesh(leafGeo,M.leaf);lf.position.copy(dir).multiplyScalar(0.24).add(new THREE.Vector3(0,1.25,0));lf.quaternion.setFromUnitVectors(UP,dir);lf.rotateY(rnd(i+5)*6);lf.rotateX(0.9);lf.scale.setScalar(1.8);g.add(lf);
+  }
+});
+
+// 花圈
+[-1,1].forEach(function(s){
+  var g=new THREE.Group();g.position.set(s*5.6,0,-8.9);g.rotation.y=-s*0.22;scene.add(g);
+  var ring=new THREE.Group();ring.position.y=2.05;ring.rotation.x=-0.16;g.add(ring);
+  ring.add(new THREE.Mesh(new THREE.TorusGeometry(0.76,0.2,10,40),M.green));
+  var i,a,f;
+  for(i=0;i<24;i++){a=i/24*Math.PI*2;f=add(new THREE.Mesh(mumFront,M.petalW),Math.cos(a)*0.87,Math.sin(a)*0.87,0.13,ring);f.scale.setScalar(1.55);f.rotation.z=a}
+  for(i=0;i<17;i++){a=(i+0.5)/17*Math.PI*2;f=add(new THREE.Mesh(mumFront,M.petalY),Math.cos(a)*0.65,Math.sin(a)*0.65,0.16,ring);f.scale.setScalar(1.3);f.rotation.z=a}
+  for(i=0;i<30;i++){a=i/30*Math.PI*2+0.1;var r=i%2?1.02:0.52;f=add(new THREE.Mesh(leafGeo,M.leaf),Math.cos(a)*r,Math.sin(a)*r,0.06,ring);f.rotation.set(Math.PI/2,0,a+(i%2?-Math.PI/2:Math.PI/2));f.scale.setScalar(1.9)}
+  add(new THREE.Mesh(new THREE.CircleGeometry(0.5,36),new THREE.MeshBasicMaterial({map:tDian,transparent:true})),0,0,0.05,ring);
+  [-1,1].forEach(function(k){var rb=plane(0.17,1.5,std(0xffffff,0.9,0,{map:k<0?tRibL:tRibR,side:THREE.DoubleSide,alphaTest:0.5}),k*0.3,-1.5,0.12,0,ring);rb.rotation.z=k*0.04;rb.rotation.x=0.05});
+  [[-0.55,0.13,0],[0.55,-0.13,0],[0,0,-0.34]].forEach(function(q){var l=cyl(0.022,0.026,2.75,M.wood,q[0],1.36,q[2]?-0.55:-0.12,g,8);l.rotation.z=q[1];l.rotation.x=q[2]});
+});
+
+// 白灯笼（骨架、顶盖、穗）
+[-1,1].forEach(function(s){
+  var g=new THREE.Group();g.position.set(s*3.5,4.95,-7.2);scene.add(g);
+  var body=add(new THREE.Mesh(new THREE.SphereGeometry(0.36,24,18),std(0xf5f1e6,0.9,0,{emissive:0xfff0d0,emissiveIntensity:0.6})),0,0,0,g);body.scale.y=1.22;
+  for(var i=0;i<8;i++){var rb=add(new THREE.Mesh(new THREE.TorusGeometry(0.363,0.006,4,32),M.darkwood),0,0,0,g);rb.rotation.y=i/8*Math.PI;rb.scale.y=1.22}
+  cyl(0.15,0.17,0.07,M.lacquer,0,0.43,0,g,20);cyl(0.17,0.15,0.07,M.lacquer,0,-0.43,0,g,20);
+  cyl(0.006,0.006,1.6,M.lacquer,0,1.26,0,g,5);
+  cyl(0.025,0.025,0.07,M.white,0,-0.5,0,g,10);cyl(0.02,0.06,0.42,M.white,0,-0.74,0,g,12);
+  var p=new THREE.PointLight(0xfff0d8,0.5,12,1.5);g.add(p);
+});
+
+// 蒲团（草编纹）
+var cushion=(function(){
+  var c=mkCanvas(64,256),x=c.getContext('2d');
+  for(var i=0;i<32;i++){x.fillStyle=i%2?'#9a7a3a':'#7c6028';x.fillRect(0,i*8,64,8);x.fillStyle='rgba(0,0,0,.25)';x.fillRect(0,i*8,64,1)}
+  for(var k=0;k<16;k++){x.fillStyle='rgba(0,0,0,.12)';x.fillRect(k*4,0,1,256)}
+  var t=mkTex(c);t.wrapS=THREE.RepeatWrapping;t.repeat.x=24;
+  var m=lathe([[0,0],[0.4,0],[0.455,0.035],[0.47,0.08],[0.45,0.13],[0.36,0.16],[0.15,0.165],[0,0.16]],std(0xffffff,0.95,0,{map:t,side:THREE.DoubleSide}),36);
+  m.position.set(0,0,-5.5);m.userData.act='bow';scene.add(m);return m;
+})();
+
+// 火盆与纸钱
+var brazier=new THREE.Group();brazier.position.set(2.6,0,-5.5);scene.add(brazier);
+var fires=[],fireLight=new THREE.PointLight(0xff7a2a,0,8,1.6),burnT=0,papers=[];
+(function(){
+  brazier.add(lathe([[0,0.2],[0.2,0.2],[0.3,0.3],[0.35,0.43],[0.375,0.45],[0.37,0.465],[0.34,0.46],[0.29,0.33],[0,0.27]],M.iron,30));
+  for(var i=0;i<3;i++){var a=i/3*Math.PI*2+0.4;var l=cyl(0.022,0.03,0.26,M.iron,Math.cos(a)*0.2,0.12,Math.sin(a)*0.2,brazier,8);l.rotation.z=Math.cos(a)*-0.18;l.rotation.x=Math.sin(a)*0.18}
+  [-1,1].forEach(function(s){var h=add(new THREE.Mesh(new THREE.TorusGeometry(0.06,0.01,6,14),M.iron),s*0.39,0.42,0,brazier);h.rotation.y=Math.PI/2;h.rotation.x=0.5*s});
+  cyl(0.29,0.29,0.012,std(0x55524d,1),0,0.335,0,brazier,24);
+  for(var k=0;k<16;k++){var sh=box(0.2,0.006,0.13,M.paper,-0.62+(rnd(k+20)-0.5)*0.02,0.004+k*0.0065,0.12+(rnd(k+30)-0.5)*0.02,brazier);sh.rotation.y=(rnd(k+40)-0.5)*0.25}
+  for(var f=0;f<3;f++){var sp=new THREE.Sprite(new THREE.SpriteMaterial({map:flameTex,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));sp.position.set((f-1)*0.11,0.56+(f%2)*0.06,(f%2)*0.08-0.04);sp.visible=false;brazier.add(sp);fires.push(sp)}
+  fireLight.position.y=0.75;brazier.add(fireLight);
+  brazier.traverse(function(o){o.userData.act='paper'});
+})();
+
+// 两侧座椅（白椅套）
+(function(){
+  var seat=new THREE.BoxGeometry(0.46,0.04,0.44),leg=new THREE.BoxGeometry(0.04,0.45,0.04),post=new THREE.BoxGeometry(0.04,0.52,0.04),rail=new THREE.BoxGeometry(0.46,0.07,0.035),slat=new THREE.BoxGeometry(0.05,0.36,0.02),cover=new THREE.BoxGeometry(0.5,0.3,0.07),bar=new THREE.BoxGeometry(0.38,0.025,0.025);
+  function chair(x,z){
+    var g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+    add(new THREE.Mesh(seat,M.wood),0,0.45,0,g);
+    [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function(q){add(new THREE.Mesh(leg,M.wood),q[0]*0.2,0.225,q[1]*0.19,g)});
+    [-1,1].forEach(function(s){add(new THREE.Mesh(post,M.wood),s*0.21,0.73,0.2,g);add(new THREE.Mesh(bar,M.wood),0,0.16,s*0.19,g)});
+    add(new THREE.Mesh(rail,M.wood),0,0.96,0.2,g);
+    [-0.12,0,0.12].forEach(function(o){add(new THREE.Mesh(slat,M.wood),o,0.75,0.2,g)});
+    add(new THREE.Mesh(cover,M.white),0,0.87,0.2,g);
+  }
+  [-1,1].forEach(function(s){for(var r=0;r<4;r++)for(var c=0;c<2;c++)chair(s*(4.5+c*0.95),-1.6+r*1.35)});
+})();
+
+// 光里的浮尘
+var motes=(function(){
+  var n=160,p=new Float32Array(n*3);
+  for(var i=0;i<n;i++){p[i*3]=(rnd(i+200)-0.5)*9;p[i*3+1]=0.8+rnd(i+300)*5.4;p[i*3+2]=-9.4+rnd(i+400)*6.5}
+  var g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));
+  var m=new THREE.Points(g,new THREE.PointsMaterial({size:0.035,map:soft('rgba(255,244,220,1)','rgba(255,244,220,0)'),color:0xfff0d0,opacity:0.5,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));
+  scene.add(m);return m;
+})();
+
+// 灯光与阴影
+scene.add(new THREE.AmbientLight(0x8f95a6,0.42));
+scene.add(new THREE.HemisphereLight(0xcfd4e0,0x15140f,0.28));
+var spot=new THREE.SpotLight(0xfff6e6,1.5,26,0.5,0.75,1.1);spot.position.set(0,6.5,-2.5);spot.target.position.set(0,2.2,-9.4);
+spot.castShadow=true;spot.shadow.mapSize.set(1024,1024);spot.shadow.bias=-0.0006;spot.shadow.normalBias=0.03;spot.shadow.camera.near=1;spot.shadow.camera.far=16;
+scene.add(spot);scene.add(spot.target);
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;
+scene.traverse(function(o){if(o.isMesh&&o.material.isMeshStandardMaterial){o.castShadow=true;o.receiveShadow=true}});
+shell.forEach(function(o){o.castShadow=false});
+
+/* ---------- 献花 ---------- */
+var flowerGroup=new THREE.Group();scene.add(flowerGroup);
+var stemGeo=new THREE.CylinderGeometry(0.008,0.01,0.5,6);stemGeo.rotateX(Math.PI/2);
+function addFlower(i){
+  if(i>=45)return;
+  var g=new THREE.Group(),col=i%15,row=Math.floor(i/15);
+  g.add(new THREE.Mesh(stemGeo,M.green));
+  var b=new THREE.Mesh(mumUp,rnd(i+9)>0.35?M.petalW:M.petalY);b.position.set(0,0.035,-0.25);b.rotation.x=-1.05;b.scale.setScalar(1.15);g.add(b);
+  [[0.035,0.02,0.9],[-0.035,0.12,-0.9]].forEach(function(q){var l=new THREE.Mesh(leafGeo,M.leaf);l.position.set(q[0],0.008,q[1]);l.rotation.y=q[2];g.add(l)});
+  g.position.set(-2.66+col*0.38+(rnd(i)-0.5)*0.1,0.155+row*0.002,-6.55-row*0.24);
+  g.rotation.y=(rnd(i+3)-0.5)*0.7;
+  g.traverse(function(o){o.userData.act='flower';if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
+  flowerGroup.add(g);
+}
+for(var fi=0;fi<counts.flower;fi++)addFlower(fi);
+
+/* ---------- 香与烟 ---------- */
+var sticks=[],STICK_LEN=0.42,STICK_LIFE=240;
+var stickGeo=new THREE.CylinderGeometry(0.008,0.008,STICK_LEN,5);stickGeo.translate(0,STICK_LEN/2,0);
+var tipGeo=new THREE.SphereGeometry(0.014,8,6);
+function addSticks(){
+  while(sticks.length>9){var old=sticks.shift();scene.remove(old.g)}
+  for(var i=0;i<3;i++){
+    var g=new THREE.Group();
+    var a=Math.random()*Math.PI*2,r=Math.random()*0.13;
+    g.position.set(Math.cos(a)*r+(i-1)*0.045,BURN_Y,-8.1+Math.sin(a)*r);
+    g.rotation.z=(i-1)*0.07+(Math.random()-0.5)*0.05;g.rotation.x=(Math.random()-0.5)*0.08;
+    var body=new THREE.Mesh(stickGeo,M.stick);g.add(body);
+    var tip=new THREE.Mesh(tipGeo,M.ember);tip.position.y=STICK_LEN;g.add(tip);
+    body.castShadow=true;scene.add(g);sticks.push({g:g,body:body,tip:tip,age:0});
+  }
+}
+var SMOKE=140,smokeGeo=new THREE.BufferGeometry();
+var sPos=new Float32Array(SMOKE*3),sCol=new Float32Array(SMOKE*3),sAge=new Float32Array(SMOKE),sLife=new Float32Array(SMOKE),sVel=new Float32Array(SMOKE*3),sTint=new Float32Array(SMOKE*3);
+for(var si=0;si<SMOKE;si++){sAge[si]=1e9;sLife[si]=1;sPos[si*3+1]=-50}
+smokeGeo.setAttribute('position',new THREE.BufferAttribute(sPos,3));
+smokeGeo.setAttribute('color',new THREE.BufferAttribute(sCol,3));
+var smoke=new THREE.Points(smokeGeo,new THREE.PointsMaterial({size:0.26,map:soft('rgba(255,255,255,1)','rgba(255,255,255,0)'),vertexColors:true,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));
+smoke.frustumCulled=false;scene.add(smoke);
+var smokeNext=0,smokeAcc=0,tmpV=new THREE.Vector3();
+function spawnSmoke(st){
+  var i=smokeNext;smokeNext=(smokeNext+1)%SMOKE;
+  st.tip.getWorldPosition(tmpV);
+  sPos[i*3]=tmpV.x;sPos[i*3+1]=tmpV.y;sPos[i*3+2]=tmpV.z;
+  sVel[i*3]=(Math.random()-0.5)*0.05;sVel[i*3+1]=0.22+Math.random()*0.1;sVel[i*3+2]=(Math.random()-0.5)*0.05;
+  sAge[i]=0;sLife[i]=4+Math.random()*2;sTint[i*3]=sTint[i*3+1]=sTint[i*3+2]=1;
+}
+function spawnSpark(){
+  var i=smokeNext;smokeNext=(smokeNext+1)%SMOKE;
+  sPos[i*3]=brazier.position.x+(Math.random()-0.5)*0.3;sPos[i*3+1]=0.5;sPos[i*3+2]=brazier.position.z+(Math.random()-0.5)*0.3;
+  sVel[i*3]=(Math.random()-0.5)*0.2;sVel[i*3+1]=0.5+Math.random()*0.5;sVel[i*3+2]=(Math.random()-0.5)*0.2;
+  sAge[i]=0;sLife[i]=1.2+Math.random()*1.4;sTint[i*3]=4.5;sTint[i*3+1]=2;sTint[i*3+2]=0.5;
+}
+function burnPaper(){
+  burnT=Math.min(Math.max(burnT,0)+7,16);
+  for(var k=0;k<3;k++){
+    var m=new THREE.Mesh(new THREE.BoxGeometry(0.2,0.004,0.13),M.paper.clone());
+    m.position.set((Math.random()-0.5)*0.26,0.35+papers.length*0.004+k*0.006,(Math.random()-0.5)*0.26);m.rotation.set((Math.random()-0.5)*0.4,Math.random()*3,(Math.random()-0.5)*0.4);
+    m.userData.act='paper';brazier.add(m);papers.push({m:m,age:-k*0.5});
+  }
+  counts.paper++;saveCounts();toast('焚化纸钱');
+}
+// 撒纸钱：外圆内方的白纸钱，抛起后飘落在地
+var coinGeo=(function(){
+  var sh=new THREE.Shape();sh.absarc(0,0,0.062,0,Math.PI*2,false);
+  var h=new THREE.Path();h.moveTo(-0.017,-0.017);h.lineTo(-0.017,0.017);h.lineTo(0.017,0.017);h.lineTo(0.017,-0.017);h.closePath();sh.holes.push(h);
+  return new THREE.ShapeGeometry(sh,20);
+})();
+var coinMat=std(0xf3f0e6,0.9,0,{side:THREE.DoubleSide}),coinGroup=new THREE.Group(),coins=[],COIN_MAX=220;
+scene.add(coinGroup);
+function coinFloor(x,z){return (Math.abs(x)<3.2&&z<-6.2&&z>-7.6)?0.142:0}
+function restCoin(m,x,z,i){m.position.set(x,coinFloor(x,z)+0.01+(i%40)*0.0006,z);m.rotation.set(-Math.PI/2,0,rnd(i+11)*6.28)}
+function throwCoins(){
+  var sn=Math.sin(yaw),cs=Math.cos(yaw);
+  for(var k=0;k<22;k++){
+    while(coinGroup.children.length>=COIN_MAX){var old=coinGroup.children[0];coinGroup.remove(old);coins=coins.filter(function(c){return c.m!==old})}
+    var m=new THREE.Mesh(coinGeo,coinMat);m.receiveShadow=true;
+    m.position.set(pos.x+sn*0.5+(Math.random()-0.5)*0.3,1.35+Math.random()*0.3,pos.z-cs*0.5+(Math.random()-0.5)*0.3);
+    m.rotation.set(Math.random()*6,Math.random()*6,Math.random()*6);
+    var f=1.2+Math.random()*2.2,side=(Math.random()-0.5)*2.6;
+    coinGroup.add(m);
+    coins.push({m:m,vx:sn*f+cs*side,vy:2.6+Math.random()*2.2,vz:-cs*f+sn*side,ax:(Math.random()-0.5)*9,ay:(Math.random()-0.5)*9,ph:Math.random()*6,i:coinGroup.children.length});
+  }
+  counts.coin++;saveCounts();toast('撒下纸钱');
+}
+function layCoins(){
+  coins.length=0;while(coinGroup.children.length)coinGroup.remove(coinGroup.children[0]);
+  var n=Math.min(counts.coin*8,96);
+  for(var i=0;i<n;i++){var m=new THREE.Mesh(coinGeo,coinMat);m.receiveShadow=true;restCoin(m,(rnd(i+500)-0.5)*7,-5.6+rnd(i+600)*9,i);coinGroup.add(m)}
+}
+layCoins();
+function clearRites(){
+  layCoins();
+  burnT=0;papers.forEach(function(q){brazier.remove(q.m)});papers.length=0;
+  sticks.forEach(function(q){scene.remove(q.g)});sticks.length=0;
+  for(var j=0;j<SMOKE;j++)sAge[j]=1e9;
+  if(candlesLit)toggleCandles();
+  while(flowerGroup.children.length)flowerGroup.remove(flowerGroup.children[0]);
+  for(var i=0;i<counts.flower;i++)addFlower(i);
+}
+
+/* ---------- 钟声 ---------- */
+var actx=null;
+function bell(){
+  if(!soundOn)return;
+  try{
+    actx=actx||new (window.AudioContext||window.webkitAudioContext)();
+    if(actx.state==='suspended')actx.resume();
+    var t=actx.currentTime;
+    [[196,0.16,4.5],[392.6,0.07,3],[589,0.03,2]].forEach(function(p){
+      var o=actx.createOscillator(),g=actx.createGain();
+      o.type='sine';o.frequency.value=p[0];
+      g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(p[1],t+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t+p[2]);
+      o.connect(g);g.connect(actx.destination);o.start(t);o.stop(t+p[2]+0.1);
+    });
+  }catch(e){}
+}
+
+/* ---------- 界面 ---------- */
+var toastTimer=null;
+function toast(text,ms){var el=$('toast');el.textContent=text;el.classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(function(){el.classList.remove('on')},ms||1800)}
+function saveCounts(){saveHalls();showCounts()}
+function showCounts(){
+  $('nIncense').textContent=counts.incense+' 次';$('nFlower').textContent=counts.flower+' 枝';
+  $('nBow').textContent=counts.bow+' 次';$('nPaper').textContent=counts.paper+' 次';$('nCoin').textContent=counts.coin+' 把';$('btnHalls').textContent='名册 '+halls.length;$('nMsg').textContent=messages.length+' 条';
+}
+var candlesLit=false;
+function toggleCandles(){
+  candlesLit=!candlesLit;
+  candles.forEach(function(c){c.flame.visible=c.core.visible=candlesLit;c.light.intensity=candlesLit?1.15:0});
+  $('actCandle').setAttribute('aria-pressed',candlesLit);
+  $('actCandle').querySelector('b').textContent=candlesLit?'熄烛':'点烛';
+  $('nCandle').textContent=candlesLit?'已点':'未点';
+  if(candlesLit)toast('烛火已燃');
+}
+function offerIncense(){addSticks();counts.incense++;saveCounts();bell();toast('敬香三炷')}
+function offerFlower(){addFlower(counts.flower);counts.flower++;saveCounts();toast('敬献一枝菊')}
+var bowT=-1,bowStage=0;
+function bow(){
+  if(bowT>=0)return;
+  closeSheets();bowT=0;bowStage=0;
+}
+function closeSheets(){document.querySelectorAll('.sheet').forEach(function(s){s.classList.remove('on')})}
+function openSheet(id){closeSheets();$(id).classList.add('on')}
+
+$('actCandle').onclick=toggleCandles;
+$('actIncense').onclick=offerIncense;
+$('actFlower').onclick=offerFlower;
+$('actBow').onclick=bow;
+$('actPaper').onclick=burnPaper;
+$('actCoin').onclick=throwCoins;
+$('btnHalls').onclick=function(){openSheet('halls');renderHalls()};
+$('actMsg').onclick=function(){openSheet('msg');renderMsgs()};
+$('btnSetup').onclick=function(){openSheet('setup')};
+document.querySelectorAll('[data-close]').forEach(function(b){b.onclick=closeSheets});
+function showSound(){$('btnSound').textContent=soundOn?'钟声 开':'钟声 关';$('btnSound').setAttribute('aria-pressed',soundOn)}
+$('btnSound').onclick=function(){soundOn=!soundOn;store.set('sound',soundOn);showSound()};
+showSound();
+
+// 布置
+var fields={fName:'name',fDates:'dates',fBanner:'banner',fRight:'right',fLeft:'left'};
+Object.keys(fields).forEach(function(id){
+  var el=$(id);
+  el.addEventListener('input',function(){
+    info[fields[id]]=el.value.trim();saveHalls();
+    clearTimeout(fontTimer);fontTimer=setTimeout(refreshTexts,200);
+  });
+});
+function fillForm(){Object.keys(fields).forEach(function(id){$(id).value=info[fields[id]]})}
+fillForm();
+$('pick').onclick=function(){$('file').click()};
+$('unpick').onclick=function(){photoData=null;store.del('photo_'+hall.id);loadPhoto()};
+$('file').addEventListener('change',function(){
+  var f=this.files&&this.files[0];this.value='';
+  if(!f)return;
+  var url=URL.createObjectURL(f),im=new Image();
+  im.onload=function(){
+    var c=mkCanvas(600,800),x=c.getContext('2d');
+    var s=Math.max(600/im.width,800/im.height),w=im.width*s,h=im.height*s;
+    x.drawImage(im,(600-w)/2,(800-h)*0.35,w,h);
+    var d=x.getImageData(0,0,600,800),p=d.data;
+    for(var i=0;i<p.length;i+=4){var g=0.299*p[i]+0.587*p[i+1]+0.114*p[i+2];g=(g-128)*1.08+128;g=g<0?0:g>255?255:g;p[i]=p[i+1]=p[i+2]=g}
+    x.putImageData(d,0,0);
+    URL.revokeObjectURL(url);
+    photoData=c.toDataURL('image/jpeg',0.86);
+    var ok=store.set('photo_'+hall.id,photoData);saveHalls();
+    loadPhoto();
+    toast(ok?'遗像已安放':'遗像已安放（本次有效）',2200);
+  };
+  im.onerror=function(){URL.revokeObjectURL(url);toast('读不了这张图片，请换 JPG 或 PNG',2600)};
+  im.src=url;
+});
+
+// 寄语
+function renderMsgs(){
+  var ul=$('msgList');ul.textContent='';
+  messages.slice().reverse().forEach(function(m){
+    var li=document.createElement('li'),tm=document.createElement('time'),sp=document.createElement('span'),del=document.createElement('button'),tx=document.createElement('div');
+    sp.textContent=m.d;del.type='button';del.textContent='删除';
+    del.onclick=function(){messages.splice(messages.indexOf(m),1);store.set('msgs_'+hall.id,messages);renderMsgs();showCounts()};
+    tm.appendChild(sp);tm.appendChild(del);tx.textContent=m.t;li.appendChild(tm);li.appendChild(tx);ul.appendChild(li);
+  });
+}
+$('sendMsg').onclick=function(){
+  var v=$('fMsg').value.trim();if(!v)return;
+  var d=new Date();
+  messages.push({t:v,d:d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日'});
+  store.set('msgs_'+hall.id,messages);$('fMsg').value='';renderMsgs();showCounts();toast('寄语已留下');
+};
+
+// 名册：多间灵堂
+function enterHall(h,thenSetup){
+  if(h===hall&&!thenSetup){closeSheets();return}
+  var veil=$('veil');veil.classList.add('on');closeSheets();
+  setTimeout(function(){
+    hall=h;info=h.info;counts=h.counts;store.set('cur',h.id);
+    messages=store.get('msgs_'+h.id,[]);photoData=store.get('photo_'+h.id,null);
+    clearRites();fillForm();refreshTexts();loadPhoto();showCounts();renderMsgs();
+    pos.set(0,1.65,0.6);yaw=0;pitch=0.06;
+    veil.classList.remove('on');
+    if(thenSetup)openSheet('setup');else toast(info.name?info.name+' 灵堂':'灵堂',2000);
+  },reduced?0:460);
+}
+function renderHalls(){
+  var ul=$('hallList');ul.textContent='';
+  halls.forEach(function(h){
+    var li=document.createElement('li'),en=document.createElement('button'),b=document.createElement('b'),sp=document.createElement('span');
+    if(h===hall)li.setAttribute('aria-current','true');
+    en.type='button';en.className='enter';b.textContent=h.info.name||'未命名灵堂';
+    sp.textContent=(h===hall?'当前所在 · ':'')+(h.info.dates||'未填生卒年');
+    en.appendChild(b);en.appendChild(sp);en.onclick=function(){enterHall(h)};li.appendChild(en);
+    if(halls.length>1){
+      var del=document.createElement('button');del.type='button';del.className='del';del.textContent='撤除';
+      del.onclick=function(){
+        if(del.dataset.sure!=='1'){del.dataset.sure='1';del.textContent='确认撤除（不可恢复）';return}
+        halls.splice(halls.indexOf(h),1);store.del('photo_'+h.id);store.del('msgs_'+h.id);saveHalls();
+        if(h===hall){enterHall(halls[0]);}else{renderHalls();showCounts()}
+      };
+      li.appendChild(del);
+    }
+    ul.appendChild(li);
+  });
+}
+$('newHall').onclick=function(){
+  var h={id:newId(),info:blankInfo(),counts:blankCounts()};halls.push(h);
+  if(!saveHalls())toast('浏览器存储已满，这间灵堂只在本次有效',2600);
+  enterHall(h,true);
+};
+
+/* ---------- 行走与环顾 ---------- */
+var cv=$('scene'),keys={},drag=null,moved=0,padVec={x:0,y:0};
+var KEYMAP={KeyW:'f',ArrowUp:'f',KeyS:'b',ArrowDown:'b',KeyA:'l',ArrowLeft:'l',KeyD:'r',ArrowRight:'r'};
+window.addEventListener('keydown',function(e){
+  if(/INPUT|TEXTAREA/.test(e.target.tagName))return;
+  if(KEYMAP[e.code]){keys[KEYMAP[e.code]]=true;e.preventDefault()}
+});
+window.addEventListener('keyup',function(e){if(KEYMAP[e.code])keys[KEYMAP[e.code]]=false});
+window.addEventListener('blur',function(){keys={}});
+cv.addEventListener('pointerdown',function(e){drag={x:e.clientX,y:e.clientY,id:e.pointerId};moved=0;try{cv.setPointerCapture(e.pointerId)}catch(_){}});
+cv.addEventListener('pointermove',function(e){
+  if(drag&&e.pointerId===drag.id){
+    var dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;moved+=Math.abs(dx)+Math.abs(dy);
+    if(bowT<0){yaw-=dx*0.0042;pitch=Math.max(-0.9,Math.min(0.9,pitch+dy*0.0042))}
+  }else if(e.pointerType==='mouse'){cv.style.cursor=pick(e)?'pointer':'grab'}
+});
+function endDrag(e){if(drag&&e.pointerId===drag.id)drag=null}
+cv.addEventListener('pointerup',endDrag);cv.addEventListener('pointercancel',endDrag);
+var ray=new THREE.Raycaster(),ndc=new THREE.Vector2();
+function pick(e){
+  var r=cv.getBoundingClientRect();
+  ndc.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height*2-1));
+  ray.setFromCamera(ndc,camera);
+  var hits=ray.intersectObjects(scene.children,true);
+  for(var i=0;i<hits.length;i++){if(hits[i].object===smoke||hits[i].object.isSprite)continue;return hits[i].object.userData.act||null}
+  return null;
+}
+cv.addEventListener('click',function(e){
+  if(moved>6||bowT>=0)return;
+  var a=pick(e);
+  if(a==='photo')$('file').click();
+  else if(a==='candle')toggleCandles();
+  else if(a==='incense')offerIncense();
+  else if(a==='flower')offerFlower();
+  else if(a==='bow')bow();
+  else if(a==='paper')burnPaper();
+  else closeSheets();
+});
+// 摇杆
+(function(){
+  var pad=$('pad'),knob=$('knob'),id=null;
+  function set(e){
+    var r=pad.getBoundingClientRect(),x=(e.clientX-r.left-r.width/2)/(r.width/2),y=(e.clientY-r.top-r.height/2)/(r.height/2);
+    var l=Math.hypot(x,y);if(l>1){x/=l;y/=l}
+    padVec.x=x;padVec.y=y;knob.style.transform='translate('+x*32+'px,'+y*32+'px)';
+  }
+  function end(e){if(e.pointerId!==id)return;id=null;padVec.x=padVec.y=0;knob.style.transform=''}
+  pad.addEventListener('pointerdown',function(e){id=e.pointerId;try{pad.setPointerCapture(id)}catch(_){}set(e);e.preventDefault()});
+  pad.addEventListener('pointermove',function(e){if(e.pointerId===id)set(e)});
+  pad.addEventListener('pointerup',end);pad.addEventListener('pointercancel',end);
+})();
+
+function resize(){
+  var w=window.innerWidth,h=window.innerHeight;if(!w||!h)return;
+  renderer.setSize(w,h,false);camera.aspect=w/h;
+  camera.fov=w<h?74:60;camera.updateProjectionMatrix();
+}
+window.addEventListener('resize',resize);resize();
+
+/* ---------- 主循环 ---------- */
+var last=performance.now(),time=0,BOW_WORDS=['一鞠躬','再鞠躬','三鞠躬'];
+function frame(now){
+  requestAnimationFrame(frame);
+  var dt=Math.min((now-last)/1000,0.05);last=now;time+=dt;
+
+  // 行走
+  var fz=(keys.f?1:0)-(keys.b?1:0)-padVec.y,fx=(keys.r?1:0)-(keys.l?1:0)+padVec.x;
+  if(bowT<0&&(fz||fx)){
+    var l=Math.hypot(fx,fz);if(l>1){fx/=l;fz/=l}
+    var sp=3*dt,sn=Math.sin(yaw),cs=Math.cos(yaw);
+    pos.x+=(sn*fz+cs*fx)*sp;pos.z+=(-cs*fz+sn*fx)*sp;
+    pos.x=Math.max(-7.2,Math.min(7.2,pos.x));pos.z=Math.max(-4.9,Math.min(11.2,pos.z));
+  }
+  // 鞠躬
+  var bowPitch=0;
+  if(bowT>=0){
+    bowT+=dt;
+    var seg=2.6,k=Math.floor(bowT/seg);
+    if(k>=3){bowT=-1;counts.bow++;saveCounts()}
+    else{
+      if(k>=bowStage){bowStage=k+1;toast(BOW_WORDS[k],2000);bell()}
+      var u=(bowT-k*seg)/seg;bowPitch=Math.pow(Math.sin(Math.min(u/0.85,1)*Math.PI),2)*0.62;
+      yaw+=(0-yaw)*Math.min(1,dt*3);pitch+=(0.05-pitch)*Math.min(1,dt*3);
+    }
+  }
+  camera.position.set(pos.x,pos.y-bowPitch*0.35,pos.z);
+  camera.rotation.set(pitch-bowPitch,-yaw,0);
+  // rotation.y 取负：yaw 向右为正
+  // 烛火
+  if(candlesLit&&!reduced){
+    candles.forEach(function(c){
+      var f=0.5+0.5*Math.sin(time*11+c.seed)*Math.sin(time*7.3+c.seed*2);
+      c.light.intensity=1.0+f*0.3;c.flame.scale.set(0.28+f*0.05,0.36+f*0.07,1);c.core.scale.set(1-f*0.12,0.9+f*0.25,1-f*0.12);c.core.rotation.z=Math.sin(time*5+c.seed)*0.06;
+    });
+  }
+  // 香
+  for(var i=sticks.length-1;i>=0;i--){
+    var s=sticks[i];s.age+=dt;var rem=1-s.age/STICK_LIFE;
+    if(rem<=0.12){scene.remove(s.g);sticks.splice(i,1);continue}
+    s.body.scale.y=rem;s.tip.position.y=STICK_LEN*rem;
+  }
+  if(sticks.length){smokeAcc+=dt*(reduced?6:16);while(smokeAcc>1){smokeAcc-=1;spawnSmoke(sticks[Math.floor(Math.random()*sticks.length)])}}
+  for(var j=0;j<SMOKE;j++){
+    if(sAge[j]>sLife[j]){if(sPos[j*3+1]>-40){sPos[j*3+1]=-50;sCol[j*3]=sCol[j*3+1]=sCol[j*3+2]=0}continue}
+    sAge[j]+=dt;var q=sAge[j]/sLife[j];
+    sPos[j*3]+=(sVel[j*3]+Math.sin(time*1.3+j)*0.03*q)*dt;sPos[j*3+1]+=sVel[j*3+1]*dt;sPos[j*3+2]+=sVel[j*3+2]*dt;
+    var b=Math.sin(Math.min(q,1)*Math.PI)*0.08;sCol[j*3]=b*sTint[j*3];sCol[j*3+1]=b*sTint[j*3+1];sCol[j*3+2]=b*sTint[j*3+2];
+  }
+  // 火盆
+  if(burnT>0){
+    burnT-=dt;var inten=Math.min(1,Math.max(burnT,0)/1.5);
+    fires.forEach(function(sp,k){var fl=reduced?0.5:0.5+0.5*Math.sin(time*(9+k*3.1)+k*2);sp.visible=inten>0.02;sp.scale.set((0.34+fl*0.1)*inten,(0.6+fl*0.25)*inten,1)});
+    fireLight.intensity=1.4*inten*(reduced?1:0.85+0.15*Math.sin(time*13));
+    smokeAcc+=dt*(reduced?3:9);while(smokeAcc>1){smokeAcc-=1;spawnSpark()}
+    if(burnT<=0){fires.forEach(function(sp){sp.visible=false});fireLight.intensity=0}
+  }
+  for(var pi=papers.length-1;pi>=0;pi--){
+    var pp=papers[pi];pp.age+=dt;var pk=Math.max(pp.age,0)/6;
+    if(pk>=1){brazier.remove(pp.m);papers.splice(pi,1);continue}
+    pp.m.material.color.setRGB(0.85*(1-pk)+0.03,0.7*(1-pk)+0.03,0.29*(1-pk)+0.02);pp.m.scale.setScalar(1-pk*0.55);
+  }
+  // 飘落的纸钱
+  for(var ci=coins.length-1;ci>=0;ci--){
+    var cn=coins[ci],cm=cn.m;cn.ph+=dt*5;
+    cn.vy-=4.2*dt;var dr=Math.exp(-1.6*dt);cn.vx*=dr;cn.vz*=dr;if(cn.vy<-0.9)cn.vy=-0.9;
+    cm.position.x+=(cn.vx+Math.sin(cn.ph)*0.35)*dt;cm.position.y+=cn.vy*dt;cm.position.z+=(cn.vz+Math.cos(cn.ph*0.8)*0.35)*dt;
+    cm.rotation.x+=cn.ax*dt;cm.rotation.y+=cn.ay*dt;
+    cm.position.x=Math.max(-7,Math.min(7,cm.position.x));cm.position.z=Math.max(-7.5,Math.min(11.5,cm.position.z));
+    if(cn.vy<0&&cm.position.y<=coinFloor(cm.position.x,cm.position.z)+0.02){restCoin(cm,cm.position.x,cm.position.z,cn.i);coins.splice(ci,1)}
+  }
+  if(!reduced){motes.rotation.y=Math.sin(time*0.05)*0.12;motes.position.y=Math.sin(time*0.21)*0.12}
+  smokeGeo.attributes.position.needsUpdate=true;smokeGeo.attributes.color.needsUpdate=true;
+
+  renderer.render(scene,camera);
+}
+
+refreshTexts();loadPhoto();showCounts();renderMsgs();
+if(firstVisit)openSheet('setup');
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
